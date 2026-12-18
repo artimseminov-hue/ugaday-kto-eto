@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Угадай, кто это?</title>
-<meta name="claude:search" content="Рождественская игра-презентация «Угадай, кто это?»: на каждом слайде детские фотографии и шуточная подпись, по клику открывается имя. Тёплое тёмное оформление с золотом, падающим снегом и огоньками. В конце коллаж всех фото. Похоже на слайд-шоу для викторины на празднике.">
+<meta name="claude:search" content="Игра-презентация «Угадай, кто это?»: на каждом слайде детские фотографии и шуточная подпись, по клику открывается имя. Тёплое тёмное оформление с золотом, падающим снегом и огоньками. В конце коллаж всех фото. Похоже на слайд-шоу для викторины на празднике.">
 
 <style>
 :root{
@@ -264,7 +264,7 @@ function buildPerson(st){
 
 function buildTitle(){
   const el=document.createElement('div');el.className='slide title';
-  el.innerHTML=`<div class="kicker">рождественская игра</div>
+  el.innerHTML=`
     <h1 class="gold in">${chars('Угадай, кто это?')}</h1>
     ${ORN}
     <div class="sub">Детские фотографии — угадайте, кто есть кто</div>`;
@@ -276,7 +276,7 @@ function buildFinal(){
   const el=document.createElement('div');el.className='slide final';
   el.innerHTML=`<div class="mosaic"></div><div class="shade"></div>
     <div class="msg"><h2 class="gold">${chars('Вот такие мы были!')}</h2>${ORN}
-    <div class="sub">С Рождеством Христовым!</div></div>`;
+    </div>`;
   const m=el.querySelector('.mosaic');
   let keys=Object.keys(PHOTOS);
   // deterministic shuffle for the mosaic
