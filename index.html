@@ -147,6 +147,34 @@ body.final #counter{opacity:0}
 .slide.leave{transition:opacity .7s ease;opacity:0}
 .slide.leave.person{opacity:1}
 .slide.leave .namebox{opacity:0;transition:opacity .5s ease}
+
+/* ---------- phones ---------- */
+body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.pbr{display:none}
+@media (orientation:portrait){
+  .pbr{display:inline}
+  .title h1{font-size:min(19vw,14vh)}
+  .title .sub{font-size:max(15px,2.2vh);padding:0 8vw;line-height:1.4}
+  .text{bottom:max(5vh,26px);padding:0 5vw}
+  .caption{font-size:clamp(16px,5vw,3vh);max-width:90vw}
+  .namebox{height:max(64px,10vh)}
+  .name{font-size:min(8vh,12vw)}
+  .namewrap{gap:2vw}
+  .namewrap .line{width:6vw}
+  #hint{font-size:11px;letter-spacing:.14em;padding:0 6vw;line-height:1.7}
+  #counter{font-size:12px}
+  #fsbtn{font-size:11px}
+  .final h2{font-size:min(19vw,14vh)}
+  .final .shade{background:radial-gradient(90% 30% at 50% 50%, rgba(20,10,8,.88) 0%, rgba(20,10,8,.55) 60%, rgba(20,10,8,.15) 100%)}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .text{bottom:2vh}
+  .caption{font-size:max(13px,4vh);max-width:88vw;line-height:1.25}
+  .namebox{height:14vh;margin-top:.5vh}
+  .name{font-size:min(12vh,7vw)}
+  .ask{font-size:max(10px,2.6vh)}
+  #hint,#counter,#fsbtn{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -194,7 +222,8 @@ function chars(text,d0){
 /* ---------- layout of prints ---------- */
 function layoutPrints(box, keys){
   const vw=innerWidth, vh=innerHeight;
-  const W=vw*0.86, H=box.h, pad=Math.max(6,vh*0.011), gap=vh*0.035;
+  const tall=vw<vh, small=tall||vh<=560;
+  const W=vw*(small?0.92:0.86), H=box.h, pad=small?5:Math.max(6,vh*0.011), gap=small?10:vh*0.035;
   const asp=keys.map(k=>PHOTOS[k].w/PHOTOS[k].h);
   const rowFit=(idx,maxH)=>{ // returns height of images for a row
     const sumA=idx.reduce((s,i)=>s+asp[i],0);
@@ -204,7 +233,15 @@ function layoutPrints(box, keys){
   const candidates=[];
   const all=keys.map((_,i)=>i);
   candidates.push([all]);
-  if(keys.length>=3){
+  if(tall){
+    const n=keys.length;
+    candidates.length=0;
+    for(let m=0;m<(1<<(n-1));m++){
+      const rows=[[0]];
+      for(let i=1;i<n;i++){ if(m&(1<<(i-1))) rows.push([i]); else rows[rows.length-1].push(i); }
+      candidates.push(rows);
+    }
+  }else if(keys.length>=3){
     const a=Math.ceil(keys.length/2);
     candidates.push([all.slice(0,a),all.slice(a)]);
   }
@@ -214,7 +251,7 @@ function layoutPrints(box, keys){
     const hs=rows.map(r=>rowFit(r,rh));
     const area=rows.reduce((s,r,ri)=>s+r.reduce((t,i)=>t+asp[i]*hs[ri]*hs[ri],0),0);
     const minH=Math.min(...hs);
-    const score=area*Math.min(1,minH/(H*0.42)); // avoid tiny photos
+    const score=area*Math.min(1,minH/(H*(tall?0.22:0.42))); // avoid tiny photos
     if(!best||score>best.score) best={rows,hs,score};
   }
   const out=[];
@@ -254,7 +291,12 @@ function buildPerson(st){
   });
   el._place=()=>{
     const vh=innerHeight;
-    const L=layoutPrints({top:vh*0.06,h:vh*0.635},P.photos);
+    let box={top:vh*0.06,h:vh*0.635};
+    if((innerWidth<vh||vh<=560) && el.isConnected){
+      const top=Math.max(vh*0.07,34);
+      box={top,h:el.querySelector('.text').offsetTop-top-12};
+    }
+    const L=layoutPrints(box,P.photos);
     [...ph.children].forEach((d,i)=>{const b=L[i];
       Object.assign(d.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});d.style.setProperty('--pad',b.pad+'px');});
   };
@@ -262,10 +304,12 @@ function buildPerson(st){
   return el;
 }
 
+const twoLines=(a,b)=>chars(a+' ')+'<br class="pbr">'+chars(b).replace(/--i:(\d+)/g,(m,i)=>'--i:'+(+i+a.length+1));
+
 function buildTitle(){
   const el=document.createElement('div');el.className='slide title';
   el.innerHTML=`
-    <h1 class="gold in">${chars('Угадай, кто это?')}</h1>
+    <h1 class="gold in">${twoLines('Угадай,','кто это?')}</h1>
     ${ORN}
     <div class="sub">Детские фотографии — угадайте, кто есть кто</div>`;
   el.querySelectorAll('.ch').forEach(c=>c.style.setProperty('--d0','500ms'));
@@ -275,7 +319,7 @@ function buildTitle(){
 function buildFinal(){
   const el=document.createElement('div');el.className='slide final';
   el.innerHTML=`<div class="mosaic"></div><div class="shade"></div>
-    <div class="msg"><h2 class="gold">${chars('Вот такие мы были!')}</h2>${ORN}
+    <div class="msg"><h2 class="gold">${twoLines('Вот такие','мы были!')}</h2>${ORN}
     </div>`;
   const m=el.querySelector('.mosaic');
   let keys=Object.keys(PHOTOS);
@@ -285,7 +329,7 @@ function buildFinal(){
   el._place=()=>{
     m.innerHTML='';
     const vw=innerWidth*1.04, vh=innerHeight+innerHeight*0.04;
-    const cols=10, rows=5, cw=vw/cols, chh=vh/rows;
+    const cols=vw<vh?5:10, rows=vw<vh?10:5, cw=vw/cols, chh=vh/rows;
     const cells=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)cells.push([r,c]);
     let s2=11; const r2=()=>{s2=(s2*9301+49297)%233280;return s2/233280;};
     cells.forEach(([r,c],i)=>{
@@ -315,12 +359,21 @@ function revealName(el,on,instant){
     nm.className='name gold in';
     nm.innerHTML=chars(PEOPLE[steps[cur].p].name);
     el.classList.add('revealed');
+    fitName(el);
     if(!instant) requestAnimationFrame(()=>burst(nm));
     else nm.querySelectorAll('.ch').forEach(c=>{c.style.animationDuration='0s';c.style.animationDelay='0s';});
   }else{
     el.classList.remove('revealed');
     nm.className='name gold out';
   }
+}
+
+function fitName(el){
+  const nm=el.querySelector('.name'), wrap=el.querySelector('.namewrap');
+  nm.style.fontSize='';
+  if(!el.isConnected) return;
+  const room=innerWidth*0.94-(wrap.offsetWidth-nm.offsetWidth);
+  if(nm.offsetWidth>room) nm.style.fontSize=(parseFloat(getComputedStyle(nm).fontSize)*room/nm.offsetWidth)+'px';
 }
 
 function go(i){
@@ -340,8 +393,9 @@ function go(i){
   if(curSlide){const old=curSlide;old.classList.remove('enter');old.classList.add('leave');setTimeout(()=>old.remove(),1100);}
   const el = st.t==='title'?buildTitle(): st.t==='final'?buildFinal(): buildPerson(st);
   stage.appendChild(el);
+  if(st.t==='person') el._place();
   curSlide=el;curKey=key;
-  if(st.t==='person' && st.rev) revealName(el,true,true); // came back from next slide
+  if(st.t==='person' && st.rev){ revealName(el,true,true); el._place(); } // came back from next slide
   el.getBoundingClientRect();
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     el.classList.add('enter');
@@ -366,7 +420,10 @@ addEventListener('pointerup',e=>{
   if(b===2)return;
   if(Math.abs(dx)>60){dx>0?back():next();}else next();
 });
-addEventListener('contextmenu',e=>{e.preventDefault();back();});
+addEventListener('contextmenu',e=>{e.preventDefault();if(!matchMedia('(pointer:coarse)').matches)back();});
+addEventListener('pointercancel',()=>{tStart=null;});
+if(matchMedia('(pointer:coarse)').matches) document.getElementById('hint').textContent='НАЖМИТЕ — ДАЛЬШЕ · СМАХНИТЕ ВПРАВО — НАЗАД';
+if(!document.documentElement.requestFullscreen) document.getElementById('fsbtn').style.display='none';
 function toggleFS(){
   if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
   else document.exitFullscreen?.();
@@ -374,7 +431,7 @@ function toggleFS(){
 document.getElementById('fsbtn').addEventListener('click',e=>{e.stopPropagation();toggleFS();});
 document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('fs',!!document.fullscreenElement));
 let idleT;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2200);});
-let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{curSlide&&curSlide._place&&curSlide._place();if(curSlide&&curSlide.classList.contains('final')){curSlide.classList.add('enter');}sizeCanvas();},120);});
+let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{curSlide&&curSlide._place&&curSlide._place();if(curSlide&&curSlide.classList.contains('revealed'))fitName(curSlide);if(curSlide&&curSlide.classList.contains('final')){curSlide.classList.add('enter');}sizeCanvas();},120);});
 
 /* ---------- atmosphere: orbs ---------- */
 (function(){
